@@ -66,7 +66,7 @@ Unknown handles, malformed handles and GitHub API failures still return a `200` 
 - Repositories — `GET https://api.github.com/users/{login}/repos?per_page=100&sort=pushed`
 - Contributions — scraped for the yearly total from the public summary at `https://github.com/users/{login}/contributions`, the same figure shown on the profile.
 
-No API key is required to run it. Responses are cached with the Workers Cache API for 30 minutes (5 minutes for corrections, 60 seconds for GitHub API errors). Unauthenticated GitHub API calls are limited to 60 per hour per IP; add an optional `GITHUB_TOKEN` secret in production to raise that to 5,000 per hour.
+Responses are cached with the Workers Cache API for 30 minutes (5 minutes for corrections, 60 seconds for GitHub API errors). Locally, no API key is required: unauthenticated GitHub API calls are limited to 60 per hour per IP. On Cloudflare Workers the egress IPs are shared, so that quota is often already spent — set the `GITHUB_TOKEN` secret in production (a read-only token for public repositories is enough) to raise the limit to 5,000 per hour.
 
 Known limits: only the first 100 public repositories are counted, and the contribution scrape is unofficial, so the fourth sidebar tile falls back to the following count if GitHub changes its markup.
 
@@ -77,7 +77,7 @@ You need a Cloudflare account and Node.js 18+.
 ```bash
 npm install
 npx wrangler deploy                     # deploy to your Cloudflare account
-npx wrangler secret put GITHUB_TOKEN    # optional, higher GitHub API limits
+npx wrangler secret put GITHUB_TOKEN    # strongly recommended in production: read-only token, 5,000 req/hour
 npm run dev                             # local dev server
 ```
 
