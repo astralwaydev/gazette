@@ -1,0 +1,95 @@
+# Gazette
+
+**Your GitHub profile, printed as a live, animated front page for your README.**
+
+[Live press room](https://gazette.astralwaydev.workers.dev) · [Embed](#embed) · [Routes](#routes) · [Self-host](#self-host)
+
+![Gazette landing page — type a GitHub handle, pick an edition, copy the markdown](assets/landing.png)
+
+Gazette is one Cloudflare Worker that reads a public GitHub profile and sets it as a newspaper front page: a big masthead, a lead story pulled from the most recently pushed repository, a by-the-numbers sidebar and a spinning press star. The whole paper is a single self-contained SVG, animated with SMIL only — no scripts inside the SVG — so it renders through GitHub's camo image proxy.
+
+![Gazette front page for @astralwaydev — paper edition](https://gazette.astralwaydev.workers.dev/u/astralwaydev.svg)
+
+## Embed
+
+Paste one line into any Markdown file:
+
+```markdown
+![Gazette front page for @astralwaydev](https://gazette.astralwaydev.workers.dev/u/astralwaydev.svg)
+```
+
+Replace `astralwaydev` with any public GitHub username. The front page is rebuilt from live profile data and cached for 30 minutes at the edge (and by GitHub's image proxy), so new repositories, stars and bios show up on their own.
+
+## Editions
+
+Pick an edition with the `edition` query string:
+
+| Paper — default | Ink — `?edition=ink` | Vermilion — `?edition=vermilion` |
+| :---: | :---: | :---: |
+| <img src="https://gazette.astralwaydev.workers.dev/u/astralwaydev.svg" width="260" alt="Gazette paper edition for @astralwaydev"> | <img src="https://gazette.astralwaydev.workers.dev/u/astralwaydev.svg?edition=ink" width="260" alt="Gazette ink edition for @astralwaydev"> | <img src="https://gazette.astralwaydev.workers.dev/u/astralwaydev.svg?edition=vermilion" width="260" alt="Gazette vermilion edition for @astralwaydev"> |
+
+```markdown
+![Gazette front page for @astralwaydev — ink edition](https://gazette.astralwaydev.workers.dev/u/astralwaydev.svg?edition=ink)
+```
+
+## What gets printed
+
+Every request reads public data and composes a 720 × 440 front page:
+
+- **Dateline** — `LIVE FROM GITHUB` with the profile's location and today's date (UTC), plus a pulsing live dot.
+- **Masthead** — the display name, auto-fitted in Georgia bold with a slowly rotating press star.
+- **Tagline** — the profile bio in italic, auto-fitted to a single line.
+- **Lead story** — `{NAME} ships {repo}` for the most recently pushed public repository (forks excluded). The deck is the repository description, falling back to the bio; the byline is the repository path and the month it was last pushed.
+- **Also inside** — up to two more recently pushed public repositories, one line each.
+- **By the numbers** — public repositories, total stars, followers and yearly contributions.
+- **In this edition** — the three most used languages across public repositories, with repository counts.
+- **Classifieds** — the profile's website (or GitHub URL), or `OPEN TO WORK` when the profile is marked hireable. The colophon on the right is this Worker's own address.
+
+All of it is measured before it is drawn: Georgia advance widths were measured in Chrome and baked into `src/glyphs.js`, so headlines, decks and captions wrap, shrink or ellipsize before they can overflow their columns.
+
+## Routes
+
+| Route | Response |
+| --- | --- |
+| `GET /` | Landing page with a live press room |
+| `GET /u/:username.svg` | Front-page SVG for a GitHub handle; optional `?edition=paper\|ink\|vermilion` (default `paper`) |
+| `GET /favicon.svg` | Press star favicon |
+| `GET /robots.txt` | Crawl policy with sitemap pointer |
+| `GET /sitemap.xml` | Sitemap listing the landing page |
+| `GET /healthz` | `ok` |
+
+Unknown handles, malformed handles and GitHub API failures still return a `200` SVG — a printed correction such as *"No such reader."* or *"Today's edition is late."* — so an embed never turns into a broken image icon.
+
+## How it reads GitHub
+
+- Profile — `GET https://api.github.com/users/{login}`
+- Repositories — `GET https://api.github.com/users/{login}/repos?per_page=100&sort=pushed`
+- Contributions — scraped for the yearly total from the public summary at `https://github.com/users/{login}/contributions`, the same figure shown on the profile.
+
+No API key is required to run it. Responses are cached with the Workers Cache API for 30 minutes (5 minutes for corrections, 60 seconds for GitHub API errors). Unauthenticated GitHub API calls are limited to 60 per hour per IP; add an optional `GITHUB_TOKEN` secret in production to raise that to 5,000 per hour.
+
+Known limits: only the first 100 public repositories are counted, and the contribution scrape is unofficial, so the fourth sidebar tile falls back to the following count if GitHub changes its markup.
+
+## Self-host
+
+You need a Cloudflare account and Node.js 18+.
+
+```bash
+npm install
+npx wrangler deploy                     # deploy to your Cloudflare account
+npx wrangler secret put GITHUB_TOKEN    # optional, higher GitHub API limits
+npm run dev                             # local dev server
+```
+
+`wrangler.jsonc` deploys the Worker as `gazette` — rename it there to use your own Workers subdomain or custom domain. The landing page and embed URLs use the request origin, so `*.workers.dev` and custom domains both work without configuration.
+
+## Design notes
+
+- **No scripts inside the SVG.** Only SMIL (`<animate>`, `<animateTransform>`), system serif and mono stacks, and vector shapes.
+- **Three inks.** The `paper`, `ink` and `vermilion` palettes live in `EDITIONS` in `src/index.js`.
+- **One file for the page, one for the newsstand.** `src/index.js` holds data fetching, fitting, SVG rendering and routing; `src/landing.js` holds the landing page and favicon.
+- **Printed corrections.** Every failure mode gets a typographic card rather than a stack trace.
+
+## License
+
+MIT © [ASTRAL DEV](https://github.com/astralwaydev). Not affiliated with GitHub.
