@@ -1,7 +1,15 @@
 import { GLYPHS, SPACE } from './glyphs.js';
 import { renderLanding, renderFavicon } from './landing.js';
+import { OG_PNG_BASE64 } from './og-image.js';
 
 export const SITE = 'gazette.astralwaydev.workers.dev';
+function base64ToBytes(b64) {
+  const bin = atob(b64);
+  const bytes = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+  return bytes;
+}
+const OG_PNG = base64ToBytes(OG_PNG_BASE64);
 const UA = 'gazette/1.0 (+https://github.com/astralwaydev/gazette)';
 const API = 'https://api.github.com';
 const W = 720;
@@ -582,6 +590,11 @@ export default {
     if (path === '/favicon.svg') {
       return new Response(head ? null : renderFavicon(), {
         headers: responseHeaders({ 'Content-Type': 'image/svg+xml; charset=utf-8', 'Cache-Control': 'public, max-age=86400' })
+      });
+    }
+    if (path === '/og.png') {
+      return new Response(head ? null : OG_PNG, {
+        headers: responseHeaders({ 'Content-Type': 'image/png', 'Cache-Control': 'public, max-age=86400' })
       });
     }
     if (path === '/robots.txt') {

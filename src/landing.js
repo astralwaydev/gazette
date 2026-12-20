@@ -185,6 +185,20 @@ export function renderLanding(origin) {
   const initialAlt = escHtml(`Gazette front page preview for @${initialHandle} (paper edition)`);
   const star = STAR;
 
+  const jsonLd = JSON.stringify({
+    '@context': 'https://schema.org',
+    '@type': 'WebApplication',
+    name: 'Gazette',
+    url: `${base}/`,
+    description: 'Gazette turns any public GitHub profile into a live, animated newspaper front page for your README. Three editions, one line of markdown, zero setup.',
+    applicationCategory: 'DeveloperApplication',
+    operatingSystem: 'Any',
+    offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' },
+    license: 'https://opensource.org/licenses/MIT',
+    codeRepository: 'https://github.com/astralwaydev/gazette',
+    image: `${base}/og.png`
+  });
+
   const js = [
     "(function () {",
     "  var ORIGIN = " + JSON.stringify(base) + ";",
@@ -272,10 +286,21 @@ export function renderLanding(origin) {
 <title>Gazette — your GitHub profile, printed as a front page</title>
 <meta name="description" content="Gazette turns any public GitHub profile into a live, animated newspaper front page for your README. Three editions, one line of markdown, zero setup.">
 <meta name="theme-color" content="#f3efe6">
+<link rel="canonical" href="${escHtml(base)}/">
+<meta property="og:site_name" content="Gazette">
 <meta property="og:title" content="Gazette — your GitHub profile, printed as a front page">
 <meta property="og:description" content="A live, animated editorial front page for your GitHub README. Three editions, one line of markdown.">
 <meta property="og:type" content="website">
 <meta property="og:url" content="${escHtml(base)}/">
+<meta property="og:image" content="${escHtml(base)}/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Gazette — your GitHub profile, printed as a front page">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Gazette — your GitHub profile, printed as a front page">
+<meta name="twitter:description" content="A live, animated editorial front page for your GitHub README. Three editions, one line of markdown.">
+<meta name="twitter:image" content="${escHtml(base)}/og.png">
+<script type="application/ld+json">${jsonLd}</script>
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
